@@ -10,17 +10,25 @@ vignette: >
 ```{r, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
-  comment = "#>"
+  comment = "#>",
+  fig.path = "figures/rgcca/",
+  fig.width = 8,
+  fig.height = 4,
+  dpi = 300
 )
 ```
 
-```{r setup}
+## Setup
+```{r}
 library(hlebuhanec.0325)
 library(RGCCA)
 library(GimmeMyPlot)
 library(tidyverse)
 library(rlist)
 library(GimmeMyOmics)
+library(RColorBrewer)
+library(openxlsx)
+library(magrittr)
 
 options(future.globals.maxSize = 2000 * 1024^2)
 options(ggrepel.max.overlaps = 1000)
@@ -44,10 +52,20 @@ blocks <- list(Microbiome = get(microbiome_adj), RNA = get(counts_adj)) %>%
 lapply(blocks, dim)
 ```
 
+```{r, eval = FALSE}
+blocks_da <- blocks
+use_data(blocks, overwrite = TRUE)
+```
+
 ## Analysis
 ```{r}
 # a_rgcca <- rgcca(blocks, ncomp = rep(2, 2))
 a_rgcca <- rgcca(blocks, sparsity = c(1, .1), ncomp = rep(2, 2), method = "sgcca", superblock = TRUE)#, scheme = "horst", tau = 0)
+```
+
+```{r, eval = FALSE}
+a_rgcca_da <- a_rgcca
+use_data(a_rgcca_da, overwrite = TRUE)
 ```
 
 ## QC
@@ -99,32 +117,50 @@ df <- as.data.frame(a_rgcca$Y[[1]])
 data("clinic2")
 scores <- filter(clinic2, patient %in% rownames(df)) %>% left_join(rownames_to_column(df, "patient"), ., by = "patient") %>% pull(eva_prurit)
 
+plot_dim_rgcca(a_rgcca, scores, "EVA_prurit")
+
 scores <- metadata_microbiome %>%
   filter(patient %in% rownames(df)) %>%
-  left_join(rownames_to_column(df, "patient"), ., by = "patient") %>% 
-  pull(lectures_bacteriennes )
+  left_join(rownames_to_column(df, "patient"), ., by = "patient")
 
+list.map(
+  c("part_scenarioA_%", "lectures_bacteriennes", "age"),
+  ~plot_dim_rgcca(a_rgcca, pull(scores, .))
+)
+```
+
+### Clustering
+```{r, eval = FALSE}
+library("ggrepel")
 p <- list.map(
   names(a_rgcca$blocks),
 f(x) ~{
   as.data.frame(a_rgcca$Y[[x]]) %>%
-    mutate (var = scores) %>%
+  mutate(var = cls[[optimal_k - 1]]) %>%
 plot_dimred(
   paste("Comp.", seq(2)), 
   a_rgcca$AVE$AVE_X[[x]] * 100, 
   axis_text = TRUE, 
   geom = "text",
-  legend = "EVA prurit",
-  colour = brewer.pal(6, "Reds")[-1]
+  legend = "Clusters"
 ) + ggtitle(x)
 }
 )
 p
 ```
 
+### Atypical
+```{r, eval = FALSE}
+data("metadata_microbiome")
+ids <- c("DA01", "DA09", "DA06")
+metada_samples(clinic2, ids)
+df1 <- metadata_microbiome %>% filter(patient %in% ids) %>% select(patient, lectures_bacteriennes, `faible_profondeur(<110k)`, `part_scenarioA_%`)
+df2 <- clinic2  %>% filter(patient %in% ids) %>% select(patient, sexe, age, ethnie)
+left_join(df1, df2) %>% kable0()
+```
 
 ### variable bar_plot
-```{r}
+```{r, fig.width = 12, fig.height = 6}
 data("biomart_annotation")
 metadata_rna <- biomart_annotation$hsapiens_113 %>%
   select(ensembl_gene_id, gene_name)
@@ -220,7 +256,7 @@ deg_cor <- list.map(
 ```
 
 ### Corcircle plot
-```{r}
+```{r, fig.height = 6}
 # plot(a_rgcca, block = 1, type = "cor_circle", var_colors = palette_discrete(), repel = TRUE, n_mark = 15)
 superblock = list(superblock = cbind(blocks[[1]], blocks[[2]]))
 blocks2 <- c(blocks, rep(superblock, 3))
@@ -247,16 +283,17 @@ p <- list.map(
     a_block <- blocks2[[y]]
   }
     list(ind = list(coord = a_rgcca$Y[[x]]), eig = rep(a_rgcca$AVE$AVE_X[[x]] * 100) %>% data.frame(., .)) %>%
-  plot_cor_circle(a_block, n_max = 30, metadata = metadata)
+  plot_cor_circle(a_block, n_max = 30, metadata = metadata) +
+      ggtitle(x)
   }
 )
 p
 ```
 
-## Save
+## Export
 ```{r}
 list(weights = deg_weight, correlation = deg_cor) %>%
-  omics2excel(file.path("deg_da.xlsx"), func = identity)
+  omics2excel(file.path(paste0("deg_", disease, ".xlsx")), func = identity)
 ```
 
 ## Session information
