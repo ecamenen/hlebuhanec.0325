@@ -21,6 +21,8 @@ library(GimmeMyPlot)
 library(tidyverse)
 library(rlist)
 library(GimmeMyOmics)
+library(GimmeMyCluster)
+library(kableExtra)
 
 options(future.globals.maxSize = 2000 * 1024^2)
 options(ggrepel.max.overlaps = 1000)
@@ -28,28 +30,12 @@ options(ggrepel.max.overlaps = 1000)
 
 ## Data preparation
 ```{r}
-data("microbiome_adj_pn")
-data("counts_adj_pn")
-
-l_name_omics <- list(RNA = colnames(counts_adj_pn), Microbiome = colnames(microbiome_adj_pn))
-plot_venn(l_name_omics)
-
-common_ids <- intersect(l_name_omics[[1]], l_name_omics[[2]])
-blocks <- list(Microbiome = microbiome_adj_pn, RNA = counts_adj_pn) %>%
-  list.map(t(.[, common_ids]) %>% as.matrix())
-
-lapply(blocks, dim)
-```
-
-## Analysis
-```{r}
-# a_rgcca <- rgcca(blocks, ncomp = rep(2, 2))
-a_rgcca <- rgcca(blocks, sparsity = c(1, .1), ncomp = rep(2, 2), method = "sgcca")
-```
-
-
-```{r}
-df <- Reduce(cbind, a_rgcca$Y) %>% as.data.frame() %>% set_colnames(paste0(rep(names(a_rgcca$blocks), each = 2), colnames(.)))
+disease <- "pn"
+data(list = paste0("a_rgcca_", disease))
+a_rgcca <- get(paste0("a_rgcca_", disease))
+data(list = paste0("blocks_", disease))
+blocks <- get(paste0("blocks_", disease))
+df <- Reduce(cbind, a_rgcca$Y[-3]) %>% as.data.frame() %>% set_colnames(paste0(rep(names(a_rgcca$blocks)[-3], each = 2), colnames(.)))
 
 data("clinic2")
 scores <- filter(clinic2, patient %in% rownames(df)) %>% left_join(rownames_to_column(df, "patient"), ., by = "patient") %>% pull(eva_prurit)
