@@ -63,20 +63,13 @@ tab <- map2_dfr(
 ) %>%
     select(k, everything())
 
-grey_palette <- colorRampPalette(c("white", "black"))(100)
-
 tab %>%
-  kable(
-    format = "html",
-    col.names = c("k", "Cluster", "n", "Proportion"),
-    digits = 3,
-    align = "c"
-  ) %>%
-  kable_styling(full_width = FALSE) %>%
+  set_colnames(c("k", "Cluster", "n", "Proportion")) %>%
+  kable0(digits = 3) %>%
   column_spec(
     4,
-    background = grey_palette[round(tab$p * 99) + 1],
-    color = ifelse(tab$p > 0.5, "white", "black")
+    background = grey_palette[round(.$Proportion * 99) + 1],
+    color = ifelse(.$Proportion > 0.5, "white", "black")
   ) %>%
   collapse_rows(columns = 1, valign = "middle")
 ```
