@@ -49,3 +49,23 @@ set_name_rna <- function(x) {
 plot_bar_rgcca <- function(x, n_max = 15, ...) {
     plot_bar(x, n_max = n_max, abs = TRUE, label_x = "value", threshold = 0, digits = 2, colour = "black", ...)
 }
+
+
+#' @export
+plot_dim_rgcca <- function(a_rgcca, scores, legend = NULL, colour = brewer.pal(6, "Reds")[-1]) {
+  list.map(
+    names(a_rgcca$blocks),
+    f(x) ~{
+      as.data.frame(a_rgcca$Y[[x]]) %>%
+        mutate (var = scores) %>%
+        plot_dimred(
+          paste("Comp.", seq(2)),
+          a_rgcca$AVE$AVE_X[[x]] * 100,
+          axis_text = TRUE,
+          geom = "text",
+          legend = legend,
+          colour = colour
+        ) + ggtitle(x)
+    }
+  )
+}
