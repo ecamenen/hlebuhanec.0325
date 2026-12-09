@@ -139,7 +139,8 @@ block_clinic2 <- block_clinic %>%
 ) %>%
   set_colnames(colnames(.) %>% func_format())
 
-plot_disc_per_cl <- function(x, cl, optimal_k, metadata = NULL, digits = 1, ...) {
+
+get_disc_per_cl <- function(x, cl, optimal_k, metadata = NULL, digits = 1, n_max = 15, ...) {
   p <- x %>%
     as.data.frame() %>%
     getCtrVar(cl, optimal_k) %>% 
@@ -152,11 +153,16 @@ plot_disc_per_cl <- function(x, cl, optimal_k, metadata = NULL, digits = 1, ...)
     as.data.frame() %>% 
     arrange(desc(!!sym(i))) %>%
     select(!!sym(i)) %>% 
-    head(15) %>%
+    head(n_max) %>%
     set_colnames("V1") %>%
-    join_metadata(metadata) %>%
-    plot_bar_rgcca(title = i, ...)
+    join_metadata(metadata)
   )
+}
+
+
+plot_disc_per_cl <- function(x, cl, optimal_k, metadata = NULL, digits = 1, n_max = 15, ...) {
+  get_disc_per_cl(x, cl, optimal_k, metadata, digits, n_max) %>%
+    list.map(f(i, j, k) ~plot_bar_rgcca(i, title = k, ...))
 }
 
 p <- plot_disc_per_cl(blocks[[1]], cl, optimal_k, width_text = 50)
