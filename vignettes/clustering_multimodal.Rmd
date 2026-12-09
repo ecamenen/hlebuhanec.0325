@@ -41,8 +41,8 @@ data("clinic2")
 scores <- filter(clinic2, patient %in% rownames(df)) %>% left_join(rownames_to_column(df, "patient"), ., by = "patient") %>% pull(eva_prurit)
 ```
 
+## Analysis
 ```{r}
-library(GimmeMyCluster)
 df_scaled <- scale(df)
 dist <- getDistance(df_scaled)
 a_cl <- run_clustering(dist)
@@ -53,8 +53,11 @@ cls <- extract_clusters(a_cl)$clusters
 list.map(cls, as.character(.) %>% fct_count(prop = TRUE))
 ```
 
+## QC
+
+### Class equilibrium
 ```{r}
-library(kableExtra)
+grey_palette <- colorRampPalette(c("white", "black"))(100)
 
 tab <- map2_dfr(
     list.map(cls, as.character(.) %>% fct_count(prop = TRUE)),
@@ -74,7 +77,7 @@ tab %>%
   collapse_rows(columns = 1, valign = "middle")
 ```
 
-## QC
+### Silhouettte
 ```{r}
 sil <- getSilhouettePerPart(dist, cls) %>%
   getMeanSilhouettePerPart()
@@ -86,12 +89,16 @@ table(cl)
 ```
 
 ```{r}
-sil_k <- getSilhouette(dist, cl)
-plotSilhouette(sil_k)
+getSilhouette(dist, cl) %>%
+  plotSilhouette()
 sil_k[, optimal_k]  %>% .[which.min(.)]
 ```
 
-
+### Between inertia
+```{r}
+between <- calculate_inertia(df_scaled, cls)
+plotElbow(between)
+```
 
 ```{r}
 scores <- calculate_between_diff(between) %>%
@@ -114,14 +121,19 @@ for (i in seq_along(scores)) {
 
 tab
 ```
+
+## Plots
 ```{r}
 heatMap(df_scaled, dist = dist, c = a_cl, cl = cl)
 ```
 
 ```{r}
 plotDendrogram(a_cl, cl, optimal_k)
+# plotFusionLevels(a_cl)
 ```
 
+## Contribution
+### Global
 ```{r}
 blocks[[1]] %>%
     getDiscriminantVariables(cl, optimal_k, 15) %>%
@@ -139,6 +151,7 @@ blocks[[2]] %>%
     plot_bar_rgcca()
 ```
 
+### Per clusters
 ```{r}
 func_format <- function(x) {
   str_replace_all(x, "_", " ") %>%
