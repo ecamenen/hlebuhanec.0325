@@ -169,6 +169,15 @@ p <- plot_disc_per_cl(blocks[[2]], cl, optimal_k, metadata = metadata_rna)
 p[[1]] | p[[2]] | p[[3]]
 ```
 
+## Export
+```{r}
+get_disc_per_cl(blocks[[2]], cl, optimal_k, metadata_rna, n_max = 200) %>%
+  list.map(
+    rownames_to_column(.) %>%
+  set_colnames(c("Genes", "Contribution (%)"))
+  ) %>%
+  omics2excel(file.path(paste0("deg_cl_", disease, ".xlsx")), func = identity)
+```
 
 ## Session information
 ```{r end, echo = FALSE}
