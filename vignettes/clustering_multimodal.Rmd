@@ -92,6 +92,28 @@ sil_k[, optimal_k]  %>% .[which.min(.)]
 ```
 
 
+
+```{r}
+scores <- calculate_between_diff(between) %>%
+  printSummary(between, ., sil) %>%
+  round(2) %>%
+  as.data.frame()
+
+tab <- kable0(scores)
+
+for (i in seq_along(scores)) {
+  idx <- cut(scores[[i]], 100, labels = FALSE)
+
+  tab <- tab %>%
+    column_spec(
+      i + 1,
+      background = grey_palette[idx],
+      color = ifelse(idx > 50, "white", "black")
+    )
+}
+
+tab
+```
 ```{r}
 heatMap(df_scaled, dist = dist, c = a_cl, cl = cl)
 ```
