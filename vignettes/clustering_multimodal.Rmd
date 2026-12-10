@@ -220,6 +220,70 @@ get_disc_per_cl(blocks[[2]], cl, optimal_k, metadata_rna, n_max = 200) %>%
   omics2excel(file.path(paste0("deg_cl_", disease, ".xlsx")), func = identity)
 ```
 
+```{r}
+data("rna_raw")
+rna_raw0 <- select(rna_raw, -gene_name) %>%
+  mutate(ID = str_remove(ID, "\\.\\d+$")) %>% 
+  column_to_rownames("ID") %>%
+  as.matrix()
+
+id <- rownames(res_micro$G1)[1]
+
+res_micro <- get_disc_per_cl(blocks[[1]], cl, optimal_k, NULL, n_max = 200)
+
+p <- list.map(
+    seq(3),
+    ~plot_counts_edger(
+        x = t(blocks[[1]]),
+        id = rownames(res_micro$G1)[.],
+        metadata = NULL,
+        normalized = TRUE,
+        condition = cl
+    )
+)
+
+p <- list.map(
+  seq(3),
+   ~plot_counts_edger(
+    x = t(blocks[[2]]),
+    id = rownames(res0$G1)[.],
+    metadata = metadata_rna,
+    normalized = TRUE,
+    condition = cl
+  )
+)
+
+p <- list.map(
+  seq(3),
+   ~plot_counts_edger(
+    x = rna_raw0[, rownames(blocks[[2]])],
+    id = rownames(res0$G1)[.],
+    metadata = metadata_rna,
+    normalized = TRUE,
+    condition = cl
+  )
+)
+
+library("GimmeMyStats")
+rna_raw0 %>% 
+  .[id, str_detect(colnames(.), "PN")] %>% 
+  print_numeric() %>%
+  kable0()
+
+data.frame(count = t(blocks[[2]])[id, ], condition = cl) %>%
+  group_by(condition) %>%
+  group_modify(~ print_numeric(.x["count"]))
+
+data.frame(count = rna_raw0[, rownames(blocks[[2]])][id, ], condition = cl) %>%
+  group_by(condition) %>%
+  group_modify(~ print_numeric(.x["count"]))
+
+data("metadata_rna")
+data.frame(count = rna_raw0[, pull(metadata_rna, "Patient")][id, ], condition = pull(metadata_rna, "Group")) %>%
+  group_by(condition) %>%
+  group_modify(~ print_numeric(.x["count"]))
+```
+
 ## Session information
 ```{r end, echo = FALSE}
 sessionInfo()
